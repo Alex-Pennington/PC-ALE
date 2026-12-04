@@ -664,7 +664,6 @@ AI-assisted development has real compute costs. If you want to support continued
 | Method | Link |
 |--------|------|
 | GitHub Sponsors | github.com/sponsors/Alex-Pennington |
-| PayPal | paypal.me/prior2fork |
 
 ---
 
