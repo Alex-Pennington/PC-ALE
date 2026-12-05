@@ -47,174 +47,174 @@ ctest --test-dir build --verbose
 
 ### Optional: Hamlib (Radio CAT/PTT)
 
-Ohne Hamlib laufen alle Protokoll-, Audio- und Modem-Funktionen normal.
-`--radio` ist dann nicht verfügbar.
+Without Hamlib, all protocol, audio and modem functions work as normal.
+`--radio` is then not available.
 
 **Linux:**
 ```bash
 sudo apt install libhamlib-dev
-cmake -S . -B build   # wird automatisch erkannt
+cmake -S . -B build   # detected automatically
 cmake --build build
 ```
 
-**Windows (einmalig in MSYS2 MinGW64-Shell):**
+**Windows (one time, in the MSYS2 MinGW64 shell):**
 
-MSYS2 von https://www.msys2.org/ installieren, dann in der MinGW64-Shell:
+Install MSYS2 from https://www.msys2.org/, then in the MinGW64 shell:
 ```bash
 pacman -S git base-devel mingw-w64-x86_64-toolchain automake autoconf libtool
 bash scripts/build_hamlib.sh
 ```
 
-Das Skript klont Hamlib 4.5.2, baut es als statische Library und installiert
-sie nach `libs/hamlib-built/`. Danach genügt ein normales CMake-Build:
+The script clones Hamlib 4.5.2, builds it as a static library and installs
+it to `libs/hamlib-built/`. After that, a normal CMake build is enough:
 
 ```powershell
 mkdir build; cd build; cmake ..; cmake --build .
 ```
 
-CMake erkennt `libs/hamlib-built/` automatisch und linkt statisch —
-keine DLLs, kein PATH-Setup nötig.
+CMake detects `libs/hamlib-built/` automatically and links statically —
+no DLLs, no PATH setup needed.
 
-> **Endnutzer** müssen das nicht selbst tun — fertig gebaute Binaries
-> werden mit jedem Release als Download bereitgestellt.
+> **End users** do not need to do this themselves — prebuilt binaries
+> are provided as a download with every release.
 
 ---
 
-## 📡 ale_cli — Verwendung
+## 📡 ale_cli — Usage
 
-### Grundprinzip
+### Basics
 
-Jede Instanz startet im Idle-Modus und reagiert automatisch auf Anrufe.
-`--call` initiiert beim Start einen Anruf; ohne `--call` wartet die Station.
+Each instance starts in idle mode and reacts automatically to calls.
+`--call` starts a call at launch; without `--call` the station waits.
 
 ```
-ale_cli --self ADDR [--call TARGET] [Audio-Optionen] [Radio-Optionen] [RX-Tuning]
+ale_cli --self ADDR [--call TARGET] [audio options] [radio options] [RX tuning]
 ```
 
-### Pflichtparameter
+### Required parameters
 
-| Option | Beschreibung |
+| Option | Description |
 |--------|-------------|
-| `--self ADDR` | Eigene ALE-Adresse (3–15 Zeichen, Basic-38-Zeichensatz) |
+| `--self ADDR` | Own ALE address (3–15 characters, Basic 38 character set) |
 
 ### Audio
 
-| Option | Beschreibung |
+| Option | Description |
 |--------|-------------|
-| `--in-device NAME` | Soundkarten-Eingang (Teilstring des Gerätenamens) |
-| `--out-device NAME` | Soundkarten-Ausgang |
-| `--list-devices` | Verfügbare Audiogeräte auflisten und beenden |
+| `--in-device NAME` | Sound card input (substring of the device name) |
+| `--out-device NAME` | Sound card output |
+| `--list-devices` | List available audio devices and exit |
 
 ### Radio (CAT / PTT)
 
-| Option | Beschreibung |
+| Option | Description |
 |--------|-------------|
-| `--radio hamlib:229:COM3` | IC-7300 über seriellen Port COM3 |
-| `--radio hamlib:229:tcp://127.0.0.1:4532` | IC-7300 über laufenden rigctld |
-| `--radio hamlib:2:tcp://127.0.0.1:4532` | `radio_mock.exe` (Test ohne Hardware) |
+| `--radio hamlib:229:COM3` | IC-7300 over serial port COM3 |
+| `--radio hamlib:229:tcp://127.0.0.1:4532` | IC-7300 over a running rigctld |
+| `--radio hamlib:2:tcp://127.0.0.1:4532` | `radio_mock.exe` (test without hardware) |
 
-Hamlib-Modell-IDs: `rigctl -l` listet alle unterstützten Geräte.
+Hamlib model IDs: `rigctl -l` lists all supported devices.
 
-### RX-Empfindlichkeit (A.5.2.6.3)
+### RX sensitivity (A.5.2.6.3)
 
-| Option | Beschreibung |
+| Option | Description |
 |--------|-------------|
-| `--golay-mode N` | Golay-Korrekturstärke: 3=3/4 (Standard), 2=2/5, 1=1/6, 0=0/7 |
-| `--unanimous N` | Min. übereinstimmende 2/3-Votes pro Wort (0–49, Standard 33) |
-| `--adaptive` | Golay-Modus + Votes automatisch an Signalqualität anpassen |
-| `--debug-rx` | RX-Pegel und jedes dekodierte Wort auf stdout ausgeben |
+| `--golay-mode N` | Golay correction strength: 3=3/4 (default), 2=2/5, 1=1/6, 0=0/7 |
+| `--unanimous N` | Minimum matching 2/3 votes per word (0–49, default 33) |
+| `--adaptive` | Adjust Golay mode and votes automatically to signal quality |
+| `--debug-rx` | Print RX level and every decoded word to stdout |
 
-### Sonstige Optionen
+### Other options
 
-| Option | Beschreibung |
+| Option | Description |
 |--------|-------------|
-| `--no-scan` | Scanning-Abschnitt überspringen (Zielstation auf Festkanal) |
-| `--channels FILE` | Channel-Liste aus `.ale`-Datei laden; Änderungen via CMD werden automatisch zurückgeschrieben |
+| `--no-scan` | Skip the scanning section (target station on a fixed channel) |
+| `--channels FILE` | Load channel list from an `.ale` file; changes made via CMD are written back automatically |
 
-### Laufzeit-Kommandos (stdin)
+### Runtime commands (stdin)
 
-Während `ale_cli` läuft, können Kommandos über stdin eingegeben werden:
+While `ale_cli` is running, you can enter commands on stdin:
 
-**Verbindungssteuerung:**
+**Connection control:**
 
-| Kommando | Beschreibung |
+| Command | Description |
 |----------|-------------|
-| `CMD:CALL ADDR` | Verbindungsaufbau zu ADDR initiieren |
-| `CMD:AMD TEXT` | AMD-Orderwire-Nachricht für den nächsten Anruf einreihen (max. 90 Zeichen) |
-| `CMD:TERMINATE` | Aktive Verbindung beenden |
-| `CMD:REJECT` | Eingehenden Anruf ablehnen (TWAS) |
-| `CMD:SCAN` | Scanner-Modus starten |
-| `CMD:STATUS` | Aktuellen SM-Zustand ausgeben |
-| `CMD:HELP` | Vollständige Kommandoliste |
+| `CMD:CALL ADDR` | Start a connection to ADDR |
+| `CMD:AMD TEXT` | Queue an AMD orderwire message for the next call (max. 90 characters) |
+| `CMD:TERMINATE` | End the active connection |
+| `CMD:REJECT` | Reject an incoming call (TWAS) |
+| `CMD:SCAN` | Start scanner mode |
+| `CMD:STATUS` | Print the current SM state |
+| `CMD:HELP` | Full command list |
 
-**Channel-Verwaltung:**
+**Channel management:**
 
-| Kommando | Beschreibung |
+| Command | Description |
 |----------|-------------|
-| `CMD:ADD_CHANNEL rx_hz[:tx_hz] [mode] [label]` | Channel hinzufügen oder überschreiben |
-| `CMD:DEL_CHANNEL rx_hz` | Channel per RX-Frequenz entfernen |
-| `CMD:LIST_CHANNELS` | Aktuelle Channel-Liste ausgeben |
-| `CMD:CLEAR_CHANNELS` | Alle Channels entfernen |
-| `CMD:SAVE_CHANNELS [path]` | Channel-Liste in Datei schreiben |
-| `CMD:LOAD_CHANNELS path` | Channel-Liste aus Datei laden |
+| `CMD:ADD_CHANNEL rx_hz[:tx_hz] [mode] [label]` | Add or overwrite a channel |
+| `CMD:DEL_CHANNEL rx_hz` | Remove a channel by RX frequency |
+| `CMD:LIST_CHANNELS` | Print the current channel list |
+| `CMD:CLEAR_CHANNELS` | Remove all channels |
+| `CMD:SAVE_CHANNELS [path]` | Write the channel list to a file |
+| `CMD:LOAD_CHANNELS path` | Load the channel list from a file |
 
-**Net-Verwaltung:**
+**Net management:**
 
-| Kommando | Beschreibung |
+| Command | Description |
 |----------|-------------|
-| `CMD:ADD_NET name` | Net hinzufügen |
-| `CMD:DEL_NET name` | Net entfernen |
-| `CMD:ASSIGN_CHANNEL net id` | Channel-ID einem Net zuweisen |
-| `CMD:UNASSIGN_CHANNEL net id` | Channel-ID aus einem Net entfernen |
-| `CMD:LIST_NETS` | Alle Nets mit zugewiesenen Channels ausgeben |
+| `CMD:ADD_NET name` | Add a net |
+| `CMD:DEL_NET name` | Remove a net |
+| `CMD:ASSIGN_CHANNEL net id` | Assign a channel ID to a net |
+| `CMD:UNASSIGN_CHANNEL net id` | Remove a channel ID from a net |
+| `CMD:LIST_NETS` | Print all nets with their assigned channels |
 
 ---
 
-## 🔁 Testszenarien
+## 🔁 Test scenarios
 
-### Ein-PC-Test (Loopback mit VB-Audio CABLE A+B)
+### One-PC test (loopback with VB-Audio CABLE A+B)
 
 ```
-Terminal 1 (BOB — wartet):
+Terminal 1 (BOB — waits):
   ale_cli --self BOB --in-device "CABLE-A Output" --out-device "CABLE-B Input"
 
-Terminal 2 (SAM — ruft an):
+Terminal 2 (SAM — calls):
   ale_cli --self SAM --in-device "CABLE-B Output" --out-device "CABLE-A Input"
   → CMD:CALL BOB
 ```
 
-CABLE-A trägt SAM→BOB, CABLE-B trägt BOB→SAM.
+CABLE-A carries SAM→BOB, CABLE-B carries BOB→SAM.
 
-### Zwei-PC-Test (physisches Kabel oder Soundkarten-Loopback)
+### Two-PC test (physical cable or sound card loopback)
 
 ```
 PC 1 (BOB):  ale_cli --self BOB
 PC 2 (SAM):  ale_cli --self SAM
-→ Lautsprecherausgang PC2 an Mikrofon PC1 (und umgekehrt)
-→ CMD:CALL BOB im SAM-Terminal
+→ Speaker output of PC2 to microphone of PC1 (and the other way round)
+→ CMD:CALL BOB in the SAM terminal
 ```
 
-### Drei-Terminal-Test mit Mock-TRX
+### Three-terminal test with mock TRX
 
-Testet den vollständigen Radio-Steuer-Code-Pfad (PTT, Frequenz, Modus) ohne Hardware:
+Tests the full radio control code path (PTT, frequency, mode) without hardware:
 
 ```
-Terminal 1 — Mock-TRX starten:
+Terminal 1 — start the mock TRX:
   radio_mock.exe
 
-Terminal 2 — BOB (wartet):
+Terminal 2 — BOB (waits):
   ale_cli --self BOB \
           --in-device "CABLE-A Output" --out-device "CABLE-B Input" \
           --radio hamlib:2:tcp://127.0.0.1:4532
 
-Terminal 3 — SAM (ruft an):
+Terminal 3 — SAM (calls):
   ale_cli --self SAM \
           --in-device "CABLE-B Output" --out-device "CABLE-A Input" \
           --radio hamlib:2:tcp://127.0.0.1:4532
   → CMD:CALL BOB
 ```
 
-In Terminal 1 ist dann live zu sehen:
+Terminal 1 then shows this live:
 ```
 [TRX] Freq  14000.000 kHz
 [TRX] Mode  USB  BW=2400 Hz
@@ -226,117 +226,117 @@ In Terminal 1 ist dann live zu sehen:
 
 ## 📨 AMD — Automatic Message Display (A.5.7.2)
 
-AMD ermöglicht, kurze ASCII-Klartexte im Rahmen eines normalen Anrufs zu übertragen.
-Der Text erscheint beim Empfänger sofort — ohne dass eine vollständige Verbindung
-(LINKED-Zustand) aufgebaut sein muss.
+AMD allows short plain ASCII texts to be sent as part of a normal call.
+The text appears at the receiver at once — without a full connection
+(LINKED state) having to be set up.
 
-### Zeichensatz
+### Character set
 
-AMD verwendet den **Expanded-64-Zeichensatz** (A.5.7.2.1): Großbuchstaben, Ziffern,
-Leerzeichen und gängige Sonderzeichen (0x20–0x5F).  Kleinbuchstaben sind **nicht**
-im Zeichensatz enthalten.
+AMD uses the **Expanded 64 character set** (A.5.7.2.1): capital letters, digits,
+space and common special characters (0x20–0x5F).  Lower-case letters are **not**
+in the character set.
 
-### Ablauf
+### Sequence
 
 ```
-Sender (SAM):                        Empfänger (BOB):
-  CMD:AMD POSITION 14MHZ             [wartet im Scan-Modus]
+Sender (SAM):                        Receiver (BOB):
+  CMD:AMD POSITION 14MHZ             [waiting in scan mode]
   CMD:CALL BOB
-    → sendet: …TO:BOB  CMD:POS  DATA:ITIO  REP:N 1  DATA:4MHZ  TIS:SAM…
+    → sends: …TO:BOB  CMD:POS  DATA:ITIO  REP:N 1  DATA:4MHZ  TIS:SAM…
                                      [AM] AMD from SAM: POSITION 14MHZ
                                      [>>] Incoming call from: SAM
                                      [>>] Protocol response in progress...
-  ← 3-Wege-Handshake läuft automatisch →
+  ← 3-way handshake runs automatically →
                                      LINK ESTABLISHED  Peer: SAM
 ```
 
-Der AMD-Text wird **vor** der `on_call_received`-Meldung ausgegeben, damit der
-Operator den Kontext kennt, bevor die Verbindung bestätigt wird.
+The AMD text is printed **before** the `on_call_received` message, so that the
+operator knows the context before the connection is confirmed.
 
-### Frame-Aufbau (MIL-STD-188-141B A.5.7.2.2)
+### Frame structure (MIL-STD-188-141B A.5.7.2.2)
 
-Das erste AMD-Wort trägt den **CMD-Präambel** (Binär 110) mit den ersten 3 Zeichen.
-Alle weiteren Wörter wechseln zwischen DATA und REP:
-
-```
-CMD(Zeichen 1–3)  DATA(4–6)  REP(7–9)  DATA(10–12)  …  TIS:SAM
-```
-
-Maximal **30 Wörter = 90 Zeichen** pro Nachricht (A.5.7.2.3, Tm\_max).
-Das letzte Wort wird bei Bedarf automatisch mit Leerzeichen (0x20) aufgefüllt.
-
-### Beispiele
+The first AMD word carries the **CMD preamble** (binary 110) with the first 3 characters.
+All further words alternate between DATA and REP:
 
 ```
-# Einfache Statusmeldung (Leerzeichen erlaubt):
+CMD(chars 1–3)  DATA(4–6)  REP(7–9)  DATA(10–12)  …  TIS:SAM
+```
+
+A maximum of **30 words = 90 characters** per message (A.5.7.2.3, Tm\_max).
+The last word is padded automatically with spaces (0x20) if needed.
+
+### Examples
+
+```
+# Simple status message (spaces allowed):
 CMD:AMD QRV 14250 USB
 CMD:CALL BOB
 
-# Positionsmeldung mit Koordinaten:
+# Position report with coordinates:
 CMD:AMD 52N 013E 14250
 CMD:CALL HQ
 
-# Ohne folgende Verbindung (nur AMD, kein Link):
-# AMD wird auf jedem Kanal gesendet, solange CMD:CALL läuft (Multi-Channel-Retry).
+# Without a following connection (AMD only, no link):
+# AMD is sent on every channel for as long as CMD:CALL runs (multi-channel retry).
 ```
 
-### Empfangsausgabe
+### Receive output
 
 ```
 [AM] AMD from SAM: QRV 14250 USB
 [>>] Incoming call from: SAM
 ```
 
-### Hinweise
+### Notes
 
-- `CMD:AMD` reiht die Nachricht ein und gilt für den **nächsten** `CMD:CALL`.
-  Bei Multi-Channel-Calling wird sie auf **jedem Kanal** erneut gesendet.
-  Nach Abschluss des Rufs (erfolgreich oder alle Kanäle erschöpft) wird sie automatisch gelöscht.
-- Eine neue `CMD:AMD`-Eingabe überschreibt die vorherige.
-- Nicht-Expanded-64-Zeichen werden durch `?` ersetzt.
-- Der Empfänger muss **nicht** im LINKED-Zustand sein — AMD funktioniert
-  während der gesamten Handshake-Phase.
+- `CMD:AMD` queues the message and applies to the **next** `CMD:CALL`.
+  With multi-channel calling, it is sent again on **every channel**.
+  After the call ends (successful or all channels exhausted), it is cleared automatically.
+- A new `CMD:AMD` entry overwrites the previous one.
+- Characters outside Expanded 64 are replaced by `?`.
+- The receiver does **not** need to be in the LINKED state — AMD works
+  during the whole handshake phase.
 
 ---
 
-## 📻 Channel-Verwaltung
+## 📻 Channel management
 
-Channels steuern, auf welcher Frequenz (und in welchem Modus) `ale_cli` sendet und empfängt.
-Ohne konfigurierte Channels bleibt das Radio auf der Frequenz, auf der es vor dem Start war.
+Channels control which frequency (and in which mode) `ale_cli` transmits and receives on.
+Without configured channels, the radio stays on the frequency it was on before the start.
 
-### Channel-Format
+### Channel format
 
 ```
 CMD:ADD_CHANNEL rx_hz[:tx_hz]  [mode]  [label]
 ```
 
-| Feld | Beschreibung |
+| Field | Description |
 |------|-------------|
-| `rx_hz` | RX-Frequenz in Hz (Pflicht) |
-| `tx_hz` | TX-Frequenz in Hz (optional; 0 oder fehlt = Simplexbetrieb) |
-| `mode` | Modulationsart: `USB` (Standard), `LSB`, `AM`, `FM`, `CW`, `DATA_USB`, … |
-| `label` | Freitext-Label (optional, beliebig lang) |
+| `rx_hz` | RX frequency in Hz (required) |
+| `tx_hz` | TX frequency in Hz (optional; 0 or missing = simplex operation) |
+| `mode` | Modulation type: `USB` (default), `LSB`, `AM`, `FM`, `CW`, `DATA_USB`, … |
+| `label` | Free-text label (optional, any length) |
 
-**Beispiele:**
+**Examples:**
 
 ```
-CMD:ADD_CHANNEL 14250000                          # 14,250 MHz USB Simplex
-CMD:ADD_CHANNEL 14250000 USB 40m-Calling          # mit Label
-CMD:ADD_CHANNEL 3500000:3600000 LSB 80m-DX        # Duplex RX/TX getrennt
-CMD:ADD_CHANNEL 14074000 DATA_USB FT8             # Datenmodus
+CMD:ADD_CHANNEL 14250000                          # 14.250 MHz USB simplex
+CMD:ADD_CHANNEL 14250000 USB 40m-Calling          # with label
+CMD:ADD_CHANNEL 3500000:3600000 LSB 80m-DX        # duplex, RX/TX separate
+CMD:ADD_CHANNEL 14074000 DATA_USB FT8             # data mode
 ```
 
-Jeder Channel erhält automatisch eine **Channel-ID** (`C-1`, `C-2`, …, analog zur
-Annex-B-Tabelle A-XVI), sobald er per `CMD:ADD_CHANNEL` oder per Datei geladen wird.
-Diese ID wird verwendet, um Channels einem **Net** zuzuweisen (siehe unten) —
-sie ändert sich nicht, wenn die Frequenz nachträglich geändert wird.
+Each channel automatically gets a **channel ID** (`C-1`, `C-2`, …, similar to the
+Annex B table A-XVI) as soon as it is added with `CMD:ADD_CHANNEL` or loaded from a file.
+This ID is used to assign channels to a **net** (see below) —
+it does not change if the frequency is changed later.
 
-### Non-Volatile-Speicherung (`.ale`-Dateiformat)
+### Non-volatile storage (`.ale` file format)
 
-Channels werden in einer einfachen Textdatei mit der Endung `.ale` gespeichert —
-eine Zeile pro Channel, Kommentare beginnen mit `#`. Die `ID:`-Markierung ist
-optional beim Laden (alte Dateien ohne ID bekommen beim Laden automatisch
-fortlaufende IDs zugewiesen) und wird beim Speichern immer geschrieben:
+Channels are stored in a simple text file with the extension `.ale` —
+one line per channel, comments start with `#`. The `ID:` marker is
+optional when loading (old files without IDs get consecutive IDs
+assigned automatically on load) and is always written when saving:
 
 ```
 # PC-ALE channel list — MIL-STD-188-141B
@@ -349,38 +349,38 @@ ID:C-4 14074000 0 DATA_USB FT8
 NET:XYZ C-1,C-3
 ```
 
-### Verwendung mit `--channels`
+### Use with `--channels`
 
 ```powershell
-# Beim Start laden (Datei muss nicht existieren — wird beim ersten Speichern angelegt):
-ale_cli.exe --self SAM --channels meine_channels.ale
+# Load at start (the file does not need to exist — it is created on the first save):
+ale_cli.exe --self SAM --channels my_channels.ale
 
-# Danach Channels zur Laufzeit hinzufügen — werden sofort in meine_channels.ale geschrieben:
+# Then add channels at runtime — they are written to my_channels.ale at once:
 CMD:ADD_CHANNEL 14250000 USB 40m-Calling
 CMD:ADD_CHANNEL 7100000 USB
 
-# Vollständiges Beispiel mit Radio:
+# Full example with radio:
 ale_cli.exe --self SAM \
-            --channels meine_channels.ale \
+            --channels my_channels.ale \
             --radio hamlib:229:tcp://127.0.0.1:4532 \
             --in-device "CABLE-B Output" --out-device "CABLE-A Input"
 ```
 
-Wenn `--channels` gesetzt ist:
-- `CMD:ADD_CHANNEL`, `CMD:DEL_CHANNEL` und `CMD:CLEAR_CHANNELS` schreiben die Datei automatisch.
-- `CMD:SAVE_CHANNELS` speichert explizit (auch ohne `--channels`).
-- Beim nächsten Start werden alle Channels sofort wiederhergestellt.
+When `--channels` is set:
+- `CMD:ADD_CHANNEL`, `CMD:DEL_CHANNEL` and `CMD:CLEAR_CHANNELS` write the file automatically.
+- `CMD:SAVE_CHANNELS` saves explicitly (even without `--channels`).
+- On the next start, all channels are restored at once.
 
 ---
 
-## 📡 Net-Verwaltung
+## 📡 Net management
 
-Ein **Net** ist eine benannte Teilmenge von Channel-IDs (z.B. Net `XYZ` →
-`{C-1, C-3, C-7}`). Nets dienen dazu, beim Anruf einer Gegenstation automatisch
-die richtige Scanning-Call-Länge zu bestimmen: `Tsc = C × 2 × Trw`, wobei `C`
-die Anzahl der **scan-fähigen** (`SCAN=Y`, intern `Channel::enabled`) Channels
-des Nets ist, dem die Gegenstation laut Adressbuch (`CMD:ADD_CONTACT`-Äquivalent
-`ALEController::add_contact()`) angehört.
+A **net** is a named subset of channel IDs (e.g. net `XYZ` →
+`{C-1, C-3, C-7}`). Nets are used to work out the right scanning call length
+automatically when calling a remote station: `Tsc = C × 2 × Trw`, where `C` is
+the number of **scan-capable** (`SCAN=Y`, internally `Channel::enabled`) channels
+of the net that the remote station belongs to according to the address book (`CMD:ADD_CONTACT` equivalent
+`ALEController::add_contact()`).
 
 ```
 CMD:ADD_NET XYZ
@@ -390,26 +390,26 @@ CMD:LIST_NETS
   XYZ: C-1,C-3  [scan=2]
 ```
 
-Nets werden zusammen mit den Channels in dieselbe `.ale`-Datei gespeichert
-(`NET:`-Zeilen, siehe oben) und beim nächsten Start wiederhergestellt.
+Nets are stored in the same `.ale` file together with the channels
+(`NET:` lines, see above) and restored on the next start.
 
-Ist die Gegenstation nicht im Adressbuch oder keinem Net zugeordnet, bleibt die
-zuvor konfigurierte Scanning-Call-Länge (Standard: 1 Channel) unverändert —
-das bestehende Verhalten von `ale_cli` (`--no-scan`) ändert sich dadurch nicht.
+If the remote station is not in the address book or not assigned to a net, the
+previously configured scanning call length (default: 1 channel) stays unchanged —
+the existing behavior of `ale_cli` (`--no-scan`) does not change as a result.
 
 ---
 
 ## radio_mock — Mock-TRX Server
 
-`radio_mock.exe` implementiert das Hamlib rigctld-Netzwerkprotokoll und gibt
-alle CAT-Befehle, die `ale_cli` sendet, lesbar im Terminal aus — ohne jede Hardware.
+`radio_mock.exe` implements the Hamlib rigctld network protocol and prints
+all CAT commands that `ale_cli` sends in readable form in the terminal — without any hardware.
 
 ```bash
-radio_mock.exe [port]    # Default-Port: 4532
+radio_mock.exe [port]    # default port: 4532
 ```
 
-`ale_cli` verbindet sich mit `--radio hamlib:2:tcp://127.0.0.1:<port>`.
-Hamlib-Modell `2` ist `RIG_MODEL_NETRIGCTL` — der eingebaute rigctld-Client-Backend.
+`ale_cli` connects with `--radio hamlib:2:tcp://127.0.0.1:<port>`.
+Hamlib model `2` is `RIG_MODEL_NETRIGCTL` — the built-in rigctld client backend.
 
 ---
 
@@ -430,11 +430,11 @@ Hamlib-Modell `2` ist `RIG_MODEL_NETRIGCTL` — der eingebaute rigctld-Client-Ba
 
 | Module | Purpose | Status |
 |--------|---------|--------|
-| Audio I/O | WASAPI (Windows); ALSA/CoreAudio geplant | ✅ Windows fertig |
-| Radio CAT/PTT | Hamlib-Backend; `ale_cli --radio` | ✅ Fertig |
-| `radio_mock` | rigctld-kompatibler Test-TRX | ✅ Fertig |
-| Qt6 UI | Cross-platform Benutzeroberfläche | ❌ Ausstehend |
-| SDR Integration | Direktanbindung SDR (SoapySDR o.ä.) | ❌ Ausstehend |
+| Audio I/O | WASAPI (Windows); ALSA/CoreAudio planned | ✅ Windows done |
+| Radio CAT/PTT | Hamlib backend; `ale_cli --radio` | ✅ Done |
+| `radio_mock` | rigctld-compatible test TRX | ✅ Done |
+| Qt6 UI | Cross-platform user interface | ❌ Pending |
+| SDR Integration | Direct SDR connection (SoapySDR or similar) | ❌ Pending |
 
 ---
 
