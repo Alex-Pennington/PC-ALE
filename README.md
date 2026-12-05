@@ -1,5 +1,11 @@
 # PC-ALE 2.0 - Open Source ALE for Amateur Radio
 
+> **Origin repository.** PC-ALE is where this ALE work started (December 2025).
+> [dl3hc/openALE](https://github.com/dl3hc/openALE) began as a fork of it.
+> Current station development: [mars-suite](https://github.com/Alex-Pennington/mars-suite) · [marscom.app](https://marscom.app).
+> Questions and issues: [mars-suite issues](https://github.com/Alex-Pennington/mars-suite/issues).
+
+
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen)]() [![Tests](https://img.shields.io/badge/tests-91%2F91%20passing-brightgreen)]() [![C++17](https://img.shields.io/badge/C%2B%2B-17-blue)]() [![License](https://img.shields.io/badge/license-MIT-blue)]()
 
 **Repository:** https://github.com/Alex-Pennington/PC-ALE  
