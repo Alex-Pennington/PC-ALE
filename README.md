@@ -1,16 +1,18 @@
 # PC-ALE 2.0 - Open Source ALE for Amateur Radio
 
-> **Origin repository.** PC-ALE is where this ALE work started (December 2025).
-> [dl3hc/openALE](https://github.com/dl3hc/openALE) began as a fork of it.
-> Current station development: [mars-suite](https://github.com/Alex-Pennington/mars-suite) · [marscom.app](https://marscom.app).
-> Questions and issues: [mars-suite issues](https://github.com/Alex-Pennington/mars-suite/issues).
-
+> ## ➡️ The new work is MARSCOM APP
+> **Current ALE development has moved to MARSCOM APP, the MARS Amateur Radio Communication Appliance.**
+>
+> - **Start here:** [marscom.app](https://marscom.app)
+> - **Project index:** [mars-suite](https://github.com/Alex-Pennington/mars-suite)
+> - **Questions and issues:** [mars-suite issues](https://github.com/Alex-Pennington/mars-suite/issues)
+>
+> PC-ALE is where this ALE work started (December 2025). [dl3hc/openALE](https://github.com/dl3hc/openALE) began as a fork of it, and the MARSCOM APP station uses openALE for ALE receive. The rest of this page describes PC-ALE as it was.
 
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen)]() [![Tests](https://img.shields.io/badge/tests-91%2F91%20passing-brightgreen)]() [![C++17](https://img.shields.io/badge/C%2B%2B-17-blue)]() [![License](https://img.shields.io/badge/license-MIT-blue)]()
 
 **Repository:** https://github.com/Alex-Pennington/PC-ALE  
 **Author:** Alex Pennington, AAM402/KY4OLB  
-**UI Concept:** https://alex-pennington.github.io/pcale-ui-concept/  
 **License:** MIT
 
 A modern, production-ready C++17 clean-room implementation of **MIL-STD-188-141B Automatic Link Establishment (ALE)** and **FED-STD-1052 ARQ** for HF radio systems.
