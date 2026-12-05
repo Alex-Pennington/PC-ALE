@@ -1,6 +1,6 @@
 # PC-ALE
 
-**The current work is MARSCOM APP, the MARS Amateur Radio Communication Appliance.**
+**The current work is MARSCOM APP, the Modular Amateur Radio Station Communications Appliance.**
 
 - **Start here:** [marscom.app](https://marscom.app)
 - **Project index:** [mars-suite](https://github.com/Alex-Pennington/mars-suite)
