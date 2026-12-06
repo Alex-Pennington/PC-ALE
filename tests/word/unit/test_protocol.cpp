@@ -960,10 +960,18 @@ bool test_ac_word_003_001_cmd_system_wide()
         all_pass &= pass;
     }
 
-    // 2. CMD uses Basic-38 charset (not Expanded-64)
+    // 2. CMD uses the Expanded-64 charset: an AMD message's first word is a
+    //    CMD word with three characters of its text (A.5.7.2.2), spaces and
+    //    punctuation included; Basic 38 is a subset of it.
     {
-        bool pass = WordParser::uses_basic38(PreambleType::CMD);
-        std::cout << "  CMD uses Basic-38 charset: " << (pass ? "PASS" : "FAIL") << "\n";
+        bool pass = !WordParser::uses_basic38(PreambleType::CMD);
+        const char amd[3] = { 'H', 'I', ' ' };
+        uint32_t payload = WordParser::encode_ascii(amd, PreambleType::CMD);
+        char out[4] = {};
+        pass = pass && payload != 0xFFFFFFFF
+            && WordParser::decode_ascii(payload, PreambleType::CMD, out)
+            && out[0] == 'H' && out[1] == 'I' && out[2] == ' ';
+        std::cout << "  CMD uses Expanded-64 charset (AMD \"HI \"): " << (pass ? "PASS" : "FAIL") << "\n";
         all_pass &= pass;
     }
 
