@@ -195,7 +195,7 @@ ALEController::ALEController()
     lqa_analyzer_.set_sounding_callback([this](uint32_t freq) {
         const Channel* ch = sm_.get_current_channel();
         if (ch && ch->rx_frequency_hz == freq)
-            sm_.send_sounding();
+            sm_.send_sounding(auto_sounding_twas_);
     });
 }
 
@@ -420,13 +420,14 @@ void ALEController::start_scanning()
     sm_.process_event(ALEEvent::START_SCAN);
 }
 
-bool ALEController::send_sounding()
+bool ALEController::send_sounding(bool twas)
 {
-    if (!sm_.send_sounding()) {
+    if (!sm_.send_sounding(twas)) {
         emit_status("Manual sounding rejected — only available while IDLE or scanning");
         return false;
     }
-    emit_status("Manual sounding — transmitting on current channel");
+    emit_status(twas ? "Manual TWAS sounding — transmitting on current channel"
+                     : "Manual sounding — transmitting on current channel");
     return true;
 }
 
@@ -772,10 +773,12 @@ void ALEController::on_received_word(const ALEWord& word)
         }
     }
 
-    // LQA sounding: record any valid foreign TIS received while listening.
-    // A TIS conclusion frame from another station is the primary LQA input;
-    // unanimous_votes (0-48) and fec_errors proxy for SNR and BER.
-    if (word.valid && word.type == PreambleType::TIS) {
+    // LQA sounding: record any valid foreign TIS or TWAS received while
+    // listening. A conclusion frame from another station is the primary LQA
+    // input, whether it welcomes calls (TIS) or not (TWAS: a station that only
+    // sounds to be heard); unanimous_votes (0-48) and fec_errors proxy for
+    // SNR and BER.
+    if (word.valid && (word.type == PreambleType::TIS || word.type == PreambleType::TWAS)) {
         const ALEState st = sm_.get_state();
         if (st == ALEState::SCANNING || st == ALEState::IDLE) {
             const Channel* ch = sm_.get_current_channel();

@@ -210,7 +210,14 @@ public:
      * (enable_automatic_sounding()); fires immediately when the operator asks.
      * \return false if the SM is not in IDLE or SCANNING state.
      */
-    bool send_sounding();
+    bool send_sounding(bool twas = false);
+
+    /**
+     * Whether automatic soundings (enable_automatic_sounding()) are TWAS
+     * ("here, but not taking calls") rather than TIS. Default off.
+     */
+    void set_automatic_sounding_twas(bool on) { auto_sounding_twas_ = on; }
+    bool automatic_sounding_twas() const      { return auto_sounding_twas_; }
 
     /**
      * Initiate an individual call to target_addr.
@@ -707,6 +714,7 @@ private:
     // LQA
     LQADatabase              lqa_database_;
     LQAAnalyzer              lqa_analyzer_;
+    bool                     auto_sounding_twas_ = false;  ///< automatic soundings are TWAS
     std::vector<Channel>     calling_channels_;  // cached here so initiate_call() can reorder
     std::string              channel_file_;       // auto-save path (empty = no auto-save)
 

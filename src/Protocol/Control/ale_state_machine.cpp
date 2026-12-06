@@ -281,7 +281,8 @@ void ALEStateMachine::enter_state(ALEState new_state) {
             if (rx_enabled_callback) rx_enabled_callback(false);
             if (!address_book.get_self_address().empty())
                 transmit_words(
-                    ALESequenceBuilder::conclusion(address_book.get_self_address()).words());
+                    ALESequenceBuilder::conclusion(address_book.get_self_address(),
+                                                   sounding_twas_).words());
             break;
 
         case ALEState::ERROR:
@@ -828,9 +829,10 @@ void ALEStateMachine::set_require_explicit_accept(bool on, uint32_t decision_tim
     accept_decision_timeout_ms_ = decision_timeout_ms;
 }
 
-bool ALEStateMachine::send_sounding() {
+bool ALEStateMachine::send_sounding(bool twas) {
     if (current_state != ALEState::IDLE && current_state != ALEState::SCANNING)
         return false;
+    sounding_twas_ = twas;
     return process_event(ALEEvent::SOUNDING_REQUEST);
 }
 

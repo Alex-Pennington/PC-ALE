@@ -243,7 +243,15 @@ public:
     bool     requires_explicit_accept() const  { return require_explicit_accept_; }
     uint32_t accept_decision_timeout_ms() const { return accept_decision_timeout_ms_; }
 
-    bool send_sounding();
+    /**
+     * Send a sounding: this station's address as a conclusion. TIS (the
+     * default) says "this is: calls welcome"; TWAS (twas = true) says "this
+     * was: here, but not taking calls", as a station sounds when it only
+     * wants to be heard (a beacon, a busy gateway). Both feed the other
+     * stations' LQA.
+     * \return false unless IDLE or SCANNING.
+     */
+    bool send_sounding(bool twas = false);
 
     /**
      * Terminate the current link per A.5.5.3.5:
@@ -480,6 +488,7 @@ private:
 
     // ── Manual-accept gate (AWAIT_ACCEPT) ────────────────────────────────
     bool           require_explicit_accept_;   ///< set via set_require_explicit_accept(); default off
+    bool           sounding_twas_ = false;     ///< the sounding in progress is a TWAS one
     bool           accept_decided_;            ///< true once accept_call()/reject_call() resolved the gate
     uint32_t       await_accept_start_ms_;     ///< timestamp AWAIT_ACCEPT was entered
     uint32_t       accept_decision_timeout_ms_;///< auto-accept fallback after this much silence from the operator
