@@ -456,6 +456,21 @@ bool test_sounding_twas() {
     return pass && tis_again;
 }
 
+// ============================================================================
+// Test 7c: the calling budget covers the AMD words and the ACK
+// ============================================================================
+
+bool test_calling_budget_amd_and_ack() {
+    std::cout << "\n[TEST 7c] Calling budget: AMD and ACK\n";
+    std::cout << "=====================================\n";
+    const ale::CallingBudgetParams plain{1, 1, 2, 1};
+    const ale::CallingBudgetParams amd_ack{1, 1, 2, 1, 4, 3};
+    const uint32_t extra = ale::calc_calling_timeout_ms(amd_ack) - ale::calc_calling_timeout_ms(plain);
+    bool pass = extra == (4u + 3u) * ale::TRW_MS;
+    std::cout << "  4 AMD words + 3 ACK words add " << extra << " ms: " << (pass ? "PASS" : "FAIL") << "\n";
+    return pass;
+}
+
 bool test_full_call_cycle() {
     std::cout << "\n[TEST 8] Full Scanning Call Cycle\n";
     std::cout << "==================================\n";
@@ -883,6 +898,7 @@ int run_all_tests() {
     if (test_timeouts()) { pass_count++; } else { fail_count++; }
     if (test_sounding()) { pass_count++; } else { fail_count++; }
     if (test_sounding_twas()) { pass_count++; } else { fail_count++; }
+    if (test_calling_budget_amd_and_ack()) { pass_count++; } else { fail_count++; }
     if (test_full_call_cycle()) { pass_count++; } else { fail_count++; }
     if (test_timing_parameters_isolation()) { pass_count++; } else { fail_count++; }
     if (test_standard_scan_rate_td2()) { pass_count++; } else { fail_count++; }
