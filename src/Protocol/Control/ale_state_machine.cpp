@@ -281,7 +281,8 @@ void ALEStateMachine::enter_state(ALEState new_state) {
             if (rx_enabled_callback) rx_enabled_callback(false);
             if (!address_book.get_self_address().empty())
                 transmit_words(
-                    ALESequenceBuilder::conclusion(address_book.get_self_address()).words());
+                    ALESequenceBuilder::conclusion(address_book.get_self_address(),
+                                                   sounding_twas_).words());
             break;
 
         case ALEState::ERROR:
@@ -828,9 +829,10 @@ void ALEStateMachine::set_require_explicit_accept(bool on, uint32_t decision_tim
     accept_decision_timeout_ms_ = decision_timeout_ms;
 }
 
-bool ALEStateMachine::send_sounding() {
+bool ALEStateMachine::send_sounding(bool twas) {
     if (current_state != ALEState::IDLE && current_state != ALEState::SCANNING)
         return false;
+    sounding_twas_ = twas;
     return process_event(ALEEvent::SOUNDING_REQUEST);
 }
 
@@ -1113,8 +1115,14 @@ bool ALEStateMachine::check_link_timeout() {
         case ALEState::LINKED:
             // handle_linked() already handles Twa=30s (AC-LINK-023) with TWAS.
             // LINK_TIMEOUT_MS is a defensive safety net — it fires only if
-            // handle_linked() is somehow not reached within its window.
-            return (current_time_ms - last_word_time_ms) > ALETimingConstants::LINK_TIMEOUT_MS;
+            // handle_linked() is somehow not reached within its window. A
+            // Twa set longer (a link handed to voice or data, which ALE
+            // cannot hear) moves the net past it, so it never ends such a
+            // link before its own Twa.
+            return (current_time_ms - last_word_time_ms)
+                   > (timing_.Twa_ms < ALETimingConstants::LINK_TIMEOUT_MS
+                      ? ALETimingConstants::LINK_TIMEOUT_MS
+                      : timing_.Twa_ms + ALETimingConstants::LINK_TIMEOUT_MS);
         default:
             return false;
     }
@@ -1125,7 +1133,12 @@ uint32_t ALEStateMachine::compute_calling_timeout_ms() const {
         calling_channels.empty() ? 1u : static_cast<uint32_t>(calling_channels.size()),
         target_scan_channels,
         static_cast<uint32_t>(leading_seq_.size()),
-        static_cast<uint32_t>(conclusion_seq_.size())
+        static_cast<uint32_t>(conclusion_seq_.size()),
+        // the AMD words (message_seq_ is built when the call is sent), and
+        // the ACK: the leading call and the conclusion again
+        static_cast<uint32_t>(active_message_.type == PendingMessage::Type::AMD
+                              ? encode_amd(active_message_.content).size() : 0u),
+        static_cast<uint32_t>(leading_seq_.size() + conclusion_seq_.size())
     };
     return ale::calc_calling_timeout_ms(p);
 }

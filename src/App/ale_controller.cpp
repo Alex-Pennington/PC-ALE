@@ -195,7 +195,7 @@ ALEController::ALEController()
     lqa_analyzer_.set_sounding_callback([this](uint32_t freq) {
         const Channel* ch = sm_.get_current_channel();
         if (ch && ch->rx_frequency_hz == freq)
-            sm_.send_sounding();
+            sm_.send_sounding(auto_sounding_twas_);
     });
 }
 
@@ -382,6 +382,21 @@ void ALEController::set_calling_channels(const std::vector<Channel>& channels)
 {
     calling_channels_ = channels;
     sm_.set_calling_channels(channels);
+    sync_scan_list();
+}
+
+// The scanner hops through the state machine's scan list, which nothing else
+// fills: make it the channel list's enabled channels, keeping the dwell.
+void ALEController::sync_scan_list()
+{
+    ScanConfig cfg = sm_.get_scan_config();
+    cfg.scan_list.clear();
+    for (const auto& ch : calling_channels_)
+        if (ch.enabled)
+            cfg.scan_list.push_back(ch);
+    if (cfg.channel_index >= cfg.scan_list.size())
+        cfg.channel_index = 0;
+    sm_.configure_scan(cfg);
 }
 
 // ── Operator actions ──────────────────────────────────────────────────────────
@@ -405,13 +420,14 @@ void ALEController::start_scanning()
     sm_.process_event(ALEEvent::START_SCAN);
 }
 
-bool ALEController::send_sounding()
+bool ALEController::send_sounding(bool twas)
 {
-    if (!sm_.send_sounding()) {
+    if (!sm_.send_sounding(twas)) {
         emit_status("Manual sounding rejected — only available while IDLE or scanning");
         return false;
     }
-    emit_status("Manual sounding — transmitting on current channel");
+    emit_status(twas ? "Manual TWAS sounding — transmitting on current channel"
+                     : "Manual sounding — transmitting on current channel");
     return true;
 }
 
@@ -678,6 +694,12 @@ void ALEController::on_operator_event(OperatorEvent ev)
     }
 }
 
+void ALEController::receive_word(const ALEWord& word)
+{
+    if (demodulator_.enabled())
+        on_received_word(word);
+}
+
 void ALEController::on_received_word(const ALEWord& word)
 {
     if (debug_rx_) {
@@ -751,10 +773,12 @@ void ALEController::on_received_word(const ALEWord& word)
         }
     }
 
-    // LQA sounding: record any valid foreign TIS received while listening.
-    // A TIS conclusion frame from another station is the primary LQA input;
-    // unanimous_votes (0-48) and fec_errors proxy for SNR and BER.
-    if (word.valid && word.type == PreambleType::TIS) {
+    // LQA sounding: record any valid foreign TIS or TWAS received while
+    // listening. A conclusion frame from another station is the primary LQA
+    // input, whether it welcomes calls (TIS) or not (TWAS: a station that only
+    // sounds to be heard); unanimous_votes (0-48) and fec_errors proxy for
+    // SNR and BER.
+    if (word.valid && (word.type == PreambleType::TIS || word.type == PreambleType::TWAS)) {
         const ALEState st = sm_.get_state();
         if (st == ALEState::SCANNING || st == ALEState::IDLE) {
             const Channel* ch = sm_.get_current_channel();
@@ -1026,6 +1050,7 @@ bool ALEController::add_channel(const Channel& ch)
     calling_channels_.push_back(ch2);
 apply:
     sm_.set_calling_channels(calling_channels_);
+    sync_scan_list();
     if (!channel_file_.empty()) save_channels(channel_file_);
     return true;
 }
@@ -1045,6 +1070,7 @@ bool ALEController::del_channel(uint32_t rx_hz)
 
     if (!removed_id.empty()) net_store_.unassign_channel_everywhere(removed_id);
     sm_.set_calling_channels(calling_channels_);
+    sync_scan_list();
     if (!channel_file_.empty()) save_channels(channel_file_);
     return true;
 }
@@ -1075,6 +1101,7 @@ bool ALEController::load_channels(const std::string& path)
         if (ch.id.empty()) ch.id = next_free_channel_id(loaded);
     calling_channels_ = std::move(loaded);
     sm_.set_calling_channels(calling_channels_);
+    sync_scan_list();
     return true;
 }
 
@@ -1310,6 +1337,7 @@ std::string ALEController::process_command(const std::string& raw)
     if (cmd == "CMD:CLEAR_CHANNELS") {
         calling_channels_.clear();
         sm_.set_calling_channels(calling_channels_);
+        sync_scan_list();
         if (!channel_file_.empty()) save_channels(channel_file_);
         return "OK: channel list cleared";
     }

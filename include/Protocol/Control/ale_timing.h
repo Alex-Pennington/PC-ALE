@@ -228,8 +228,14 @@ constexpr double calc_tx_ms(uint32_t conclusion_words) {
 //          + (Twrt_slow + Tdrw)                LISTENING(a): no-response window
 //          + 5×Trw                             LISTENING(b): conclusion collect
 //          + Tlww                              LISTENING(c): settle
+//          + Tmsg + Tack                       the AMD words, the ACK sent
 //
 //   timeout = n_channels × per_ch + 2 s margin
+//
+// The AMD message rides between the leading call and the conclusion, and
+// after LISTENING the caller still sends its ACK (TO × 2 + TIS) before
+// LINKED: without them a call with AMD on one channel ran out while
+// acknowledging, though the called station had linked.
 //
 // The LISTENING windows already include the SW-decoder detect time and the
 // round-trip audio latency (see handle_calling LISTENING docs).
@@ -243,19 +249,23 @@ struct CallingBudgetParams {
     uint32_t target_scan_channels; // channels in the target's scan list
     uint32_t leading_seq_words;    // already-doubled leading seq size (→ Tlc)
     uint32_t conclusion_words;     // conclusion seq size (→ Tx)
+    uint32_t message_words = 0;    // AMD orderwire words (→ Tmsg)
+    uint32_t ack_words     = 0;    // the ACK: TO peer × 2 + TIS self (→ Tack)
 };
 
 constexpr uint32_t calc_calling_timeout_ms(const CallingBudgetParams& p) {
     const uint32_t tsc    = p.target_scan_channels * 2u * TRW_MS;
     const uint32_t tlc    = p.leading_seq_words    * TRW_MS;
     const uint32_t tx     = p.conclusion_words     * TRW_MS;
+    const uint32_t tmsg   = p.message_words        * TRW_MS;
+    const uint32_t tack   = p.ack_words            * TRW_MS;
     const uint32_t listen = static_cast<uint32_t>(0.5 + Twrt_slow_ms)   // 1960
                           + static_cast<uint32_t>(Tdrw_ms)              // + 784
                           + 5u * TRW_MS                                 // + 1960
                           + Tlww_ms;                                    // +  392
     const uint32_t per_ch = Twt_ale_ms
                           + static_cast<uint32_t>(TT_BLIND_MS + 0.5)
-                          + tsc + tlc + tx + listen;
+                          + tsc + tlc + tmsg + tx + listen + tack;
     return per_ch * p.n_channels + 2000u;
 }
 

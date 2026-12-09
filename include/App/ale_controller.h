@@ -210,7 +210,14 @@ public:
      * (enable_automatic_sounding()); fires immediately when the operator asks.
      * \return false if the SM is not in IDLE or SCANNING state.
      */
-    bool send_sounding();
+    bool send_sounding(bool twas = false);
+
+    /**
+     * Whether automatic soundings (enable_automatic_sounding()) are TWAS
+     * ("here, but not taking calls") rather than TIS. Default off.
+     */
+    void set_automatic_sounding_twas(bool on) { auto_sounding_twas_ = on; }
+    bool automatic_sounding_twas() const      { return auto_sounding_twas_; }
 
     /**
      * Initiate an individual call to target_addr.
@@ -260,6 +267,16 @@ public:
      * Passes samples to the RX pipeline; may trigger word_cb_ → SM word receive.
      */
     void feed_audio(const int16_t* samples, uint32_t count);
+
+    /**
+     * Deliver a word decoded by a receiver of the host's own, as if the
+     * built-in demodulator had decoded it (same handling: LQA statistics,
+     * handshake, AMD).  For a host that runs another receiver next to the
+     * built-in one, e.g. one combining repeated words of a scanning call.
+     * Ignored while the state machine has RX disabled (during TX), as the
+     * built-in demodulator is.
+     */
+    void receive_word(const ALEWord& word);
 
     // ── Callbacks ───────────────────────────────────────────────────────────
 
@@ -697,6 +714,7 @@ private:
     // LQA
     LQADatabase              lqa_database_;
     LQAAnalyzer              lqa_analyzer_;
+    bool                     auto_sounding_twas_ = false;  ///< automatic soundings are TWAS
     std::vector<Channel>     calling_channels_;  // cached here so initiate_call() can reorder
     std::string              channel_file_;       // auto-save path (empty = no auto-save)
 
@@ -744,6 +762,8 @@ private:
      */
     void apply_target_scan_channels_for(const std::string& target_addr);
     void on_received_word(const ALEWord& word);
+    /** Rebuild the state machine's scan list from the channel list (its enabled channels). */
+    void sync_scan_list();
     /**
      * Emit the incoming-call alert (on_call_received / ALE_CALL_RECEIVED) and any
      * collected AMD exactly once per handshake, once the caller's conclusion has

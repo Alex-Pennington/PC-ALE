@@ -411,6 +411,66 @@ bool test_sounding() {
 //            target_scan_channels = 1 (default).
 // ============================================================================
 
+// ============================================================================
+// Test 7b: TWAS sounding ("here, but not taking calls")
+// ============================================================================
+
+bool test_sounding_twas() {
+    std::cout << "\n[TEST 7b] TWAS Sounding\n";
+    std::cout << "=======================\n";
+
+    bool pass = true;
+    for (bool twas : { false, true }) {
+        ALEStateMachine sm;
+        WordTracker tracker;
+        sm.set_self_address("SAM");
+        sm.set_transmit_callback([&tracker](const ALEWord& word) { tracker.record(word); });
+
+        bool sent = sm.send_sounding(twas);
+        const PreambleType want = twas ? PreambleType::TWAS : PreambleType::TIS;
+        bool anchor = tracker.count() >= 1 && tracker.words[0].type == want
+                   && std::string(tracker.words[0].address, 3) == "SAM";
+        for (size_t i = 0; i < tracker.count(); i++)
+            sm.on_word_complete();            // the transmitter sent it
+        sm.update(ALETimingConstants::Trw_ms + 100);
+        bool back = sm.get_state() == ALEState::SCANNING;
+        bool ok = sent && anchor && back;
+        std::cout << "  " << (twas ? "TWAS" : "TIS ") << " sounding, then scanning: "
+                  << (ok ? "PASS" : "FAIL") << " (words=" << tracker.count() << ")\n";
+        pass = pass && ok;
+    }
+
+    // a TIS sounding after a TWAS one is TIS again
+    ALEStateMachine sm;
+    WordTracker tracker;
+    sm.set_self_address("SAM");
+    sm.set_transmit_callback([&tracker](const ALEWord& word) { tracker.record(word); });
+    sm.send_sounding(true);
+    for (size_t i = 0; i < tracker.count(); i++)
+        sm.on_word_complete();
+    sm.update(ALETimingConstants::Trw_ms + 100);
+    size_t before = tracker.count();
+    sm.send_sounding();
+    bool tis_again = tracker.count() > before && tracker.words[before].type == PreambleType::TIS;
+    std::cout << "  TIS after TWAS: " << (tis_again ? "PASS" : "FAIL") << "\n";
+    return pass && tis_again;
+}
+
+// ============================================================================
+// Test 7c: the calling budget covers the AMD words and the ACK
+// ============================================================================
+
+bool test_calling_budget_amd_and_ack() {
+    std::cout << "\n[TEST 7c] Calling budget: AMD and ACK\n";
+    std::cout << "=====================================\n";
+    const ale::CallingBudgetParams plain{1, 1, 2, 1};
+    const ale::CallingBudgetParams amd_ack{1, 1, 2, 1, 4, 3};
+    const uint32_t extra = ale::calc_calling_timeout_ms(amd_ack) - ale::calc_calling_timeout_ms(plain);
+    bool pass = extra == (4u + 3u) * ale::TRW_MS;
+    std::cout << "  4 AMD words + 3 ACK words add " << extra << " ms: " << (pass ? "PASS" : "FAIL") << "\n";
+    return pass;
+}
+
 bool test_full_call_cycle() {
     std::cout << "\n[TEST 8] Full Scanning Call Cycle\n";
     std::cout << "==================================\n";
@@ -837,6 +897,8 @@ int run_all_tests() {
     if (test_lqa()) { pass_count++; } else { fail_count++; }
     if (test_timeouts()) { pass_count++; } else { fail_count++; }
     if (test_sounding()) { pass_count++; } else { fail_count++; }
+    if (test_sounding_twas()) { pass_count++; } else { fail_count++; }
+    if (test_calling_budget_amd_and_ack()) { pass_count++; } else { fail_count++; }
     if (test_full_call_cycle()) { pass_count++; } else { fail_count++; }
     if (test_timing_parameters_isolation()) { pass_count++; } else { fail_count++; }
     if (test_standard_scan_rate_td2()) { pass_count++; } else { fail_count++; }

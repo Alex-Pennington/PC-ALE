@@ -141,9 +141,13 @@ bool WordParser::is_valid_expanded64_char(char ch)
 
 bool WordParser::uses_basic38(PreambleType type)
 {
-    // DATA (0) and REP (7) carry orderwire content → Expanded 64
+    // DATA (0) and REP (7) carry orderwire content → Expanded 64, and so
+    // does CMD (6): an AMD message's first word is a CMD word with three
+    // characters of its text (A.5.7.2.2).  Basic 38 is a subset of
+    // Expanded 64, so no CMD word accepted before is refused now.
     // All other preamble types carry addresses → Basic 38
-    return (type != PreambleType::DATA) && (type != PreambleType::REP);
+    return (type != PreambleType::DATA) && (type != PreambleType::REP)
+        && (type != PreambleType::CMD);
 }
 
 ALEWord WordParser::make_word(PreambleType type, const char chars[3])
